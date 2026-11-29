@@ -56,3 +56,7 @@ The snapshot is imported only into a database with no rows in any application ta
 Local SQLite backups use SQLite's online backup API at startup, on writes and hourly while the process is running, with one successful copy per UTC date and retention of 14 copies. Passenger may suspend idle processes; for guaranteed daily backups independently of traffic, configure a hosting cron or provider backup. Back up auth and Blob photos separately; SQLite backups contain photo metadata only. Check the private backup directory regularly and keep off-server copies.
 
 cPanel saves use local SQLite, not GitHub commits; Vercel synchronization remains unchanged. Do not commit new school inventory snapshots or credentials to a public repository. Existing Git history may already expose inventory data.
+
+### Node.js 20 compatibility for cPanel
+
+The cPanel CI workflow builds on Node.js 20.20.2 and resolves pinned compatibility versions (better-sqlite3 12.9.0, Vitest 4.0.18, Vite 7.3.1) in its isolated checkout before installing. The source-development lockfile and Node 22 dependency set are unchanged. The workflow runs the tests and a standalone HTTP inventory/rooms smoke test against a synthetic snapshot on Node 20. Do not run npm install in cPanel or mix native binaries from a Node 22 release. Node 20 is a temporary compatibility target; use a supported Node version when the host offers one.
