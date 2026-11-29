@@ -20,11 +20,14 @@ export function InventoryList({ items, onDetail, onEdit, onArchive }: {
       <tbody role="rowgroup">{items.map(item => {
         const cells = [
           <button className="text-left font-semibold text-blue-700 hover:underline" onClick={() => onDetail(item)}>{item.code}</button>,
-          <strong className="font-medium">{item.name}</strong>,
-          item.room_name, item.quantity,
+          <span className={`${styles.clamp} font-medium`} title={item.name}>{item.name}</span>,
+          <span className={styles.clamp} title={item.room_name}>{item.room_name}</span>,
+          item.quantity,
           <ConditionBadge value={item.condition} />,
           <Badge tone={item.status === "გამოყენებაში" ? "blue" : "slate"}>{item.status}</Badge>,
-          formatDate(item.last_inspected_at), item.notes || "—", item.responsible_person || "—",
+          formatDate(item.last_inspected_at),
+          <span className={`${styles.clamp} text-slate-600`} title={item.notes || undefined}>{item.notes || "—"}</span>,
+          <span className={styles.clamp} title={item.responsible_person || undefined}>{item.responsible_person || "—"}</span>,
           formatDate(item.registered_at),
           item.archived_at ? <Badge>მხოლოდ ისტორია</Badge> : <div className="flex flex-wrap gap-x-2 gap-y-1">
             <button className="text-left text-blue-700 hover:underline" onClick={() => onEdit(item)}>რედაქტირება</button>
@@ -34,7 +37,7 @@ export function InventoryList({ items, onDetail, onEdit, onArchive }: {
         return <tr key={item.id} role="row" className="hover:bg-slate-50">
           {cells.map((cell, index) => <td key={headings[index]} role="cell">
             <span aria-hidden="true" className={styles.label}>{headings[index]}</span>
-            <div className={index === 7 ? "whitespace-pre-wrap text-slate-600" : undefined}>{cell}</div>
+            {cell}
           </td>)}
         </tr>;
       })}</tbody>

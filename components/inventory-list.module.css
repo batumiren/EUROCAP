@@ -8,13 +8,9 @@
   overflow-wrap: anywhere;
 }
 
-.table th,
-.table td {
-  padding-inline: 0.5rem;
-}
-
 .table th:nth-child(2),
-.table th:nth-child(8) {
+.table th:nth-child(8),
+.table th:nth-child(11) {
   width: 13%;
 }
 
@@ -22,11 +18,25 @@
   width: 7%;
 }
 
+.clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .label {
   display: none;
 }
 
 @container (max-width: 74rem) {
+  .table th,
+  .table td {
+    padding-inline: 0.5rem;
+  }
+}
+
+@container (max-width: 52rem) {
   .table,
   .table tbody {
     display: block;
@@ -59,6 +69,12 @@
     min-width: 0;
     padding: 0;
     border: 0;
+  }
+
+  .clamp {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
   }
 
   .label {
