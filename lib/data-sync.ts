@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { db } from "@/lib/db";
+import { dailyLocalBackup } from "@/lib/local-persistence";
 
 const tables = [
   "rooms", "settings", "inventory", "inventory_photos", "photo_cleanup_queue", "inspections", "inspection_results",
@@ -65,5 +66,8 @@ export function scheduleDataSync(database: Database.Database = db) {
 
 export async function syncDataAfterWrite(database: Database.Database = db) {
   if (process.env.VERCEL) await syncDataThroughGitHubApi(database);
-  else scheduleDataSync(database);
+  else if (process.env.DATABASE_PATH && process.env.NODE_ENV !== "test") {
+    void dailyLocalBackup(database).catch(error => console.error("Local SQLite backup failed:", error));
+  }
+  else if (process.env.NODE_ENV !== "production") scheduleDataSync(database);
 }

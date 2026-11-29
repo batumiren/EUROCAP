@@ -6,7 +6,7 @@ Room inspections support USB barcode readers that operate as keyboards. Scanning
 
 ## Setup
 
-Requirements: Node.js 20+ and npm.
+Requirements: Node.js 22.12+ (22.x recommended) and npm.
 
 ```bash
 npm install
@@ -38,3 +38,21 @@ npm run build
 - No cloud deployment, barcode scanning, attachments, exports, or external integrations.
 - Inventory records are archived rather than deleted; archived records are intentionally read-only.
 - Inspection findings never alter stock quantities automatically. Quantity changes use the explicit correction workflow.
+
+
+## cPanel persistent deployment
+
+Build on Linux with the cPanel GitHub Actions workflow. Its artifact intentionally excludes the school inventory snapshot. Store your existing snapshot privately, outside public_html, and use these runtime environment variables:
+
+- DATABASE_PATH: /home/euroge/eurocap-data/euro-inventory.db
+- EUROCAP_SNAPSHOT_PATH: /home/euroge/eurocap-data/latest.json
+- AUTH_DATA_DIR: /home/euroge/eurocap-data/auth
+- EUROCAP_BACKUP_DIR (optional): /home/euroge/eurocap-data/sqlite-backups
+
+Use the actual path of your recovered database, not a new blank database. Stop the app and make a consistent backup before any migration. Copy existing local auth.json to the new auth directory BEFORE setting AUTH_DATA_DIR, otherwise credentials may initialize to defaults. Keep the directory private. Do not set VERCEL on cPanel. Blob-backed photos/auth still require an accessible original Blob store if used.
+
+The snapshot is imported only into a database with no rows in any application table; existing records are not overwritten. Missing or invalid snapshots on an uninitialized persistent deployment fail rather than silently creating demo data. EUROCAP_ALLOW_DEMO=1 explicitly permits demo seeding when no snapshot exists. For an existing demo-only database, stop the app, preserve it and its WAL/SHM files, and point DATABASE_PATH to a new private filename for restoration. Verify record counts before switching production. Never discard the previous database.
+
+Local SQLite backups use SQLite's online backup API at startup, on writes and hourly while the process is running, with one successful copy per UTC date and retention of 14 copies. Passenger may suspend idle processes; for guaranteed daily backups independently of traffic, configure a hosting cron or provider backup. Back up auth and Blob photos separately; SQLite backups contain photo metadata only. Check the private backup directory regularly and keep off-server copies.
+
+cPanel saves use local SQLite, not GitHub commits; Vercel synchronization remains unchanged. Do not commit new school inventory snapshots or credentials to a public repository. Existing Git history may already expose inventory data.

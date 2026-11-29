@@ -3,7 +3,7 @@ name: Build EUROCAP for cPanel
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, fix/cpanel-persistence]
 
 permissions:
   contents: read
@@ -25,6 +25,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --include=dev
 
+      - name: Run tests
+        run: npm test
+
       - name: Build Next.js
         run: npm run build
 
@@ -35,6 +38,7 @@ jobs:
           if [ -d public ]; then
             cp -r public .next/standalone/
           fi
+          rm -f .next/standalone/backups/latest.json
           tar -czf eurocap.tar.gz -C .next/standalone .
 
       - name: Upload compiled application
