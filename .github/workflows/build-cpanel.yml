@@ -1,0 +1,45 @@
+name: Build EUROCAP for cPanel
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.20.2'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --include=dev
+
+      - name: Build Next.js
+        run: npm run build
+
+      - name: Prepare standalone application
+        run: |
+          mkdir -p .next/standalone/.next
+          cp -r .next/static .next/standalone/.next/
+          if [ -d public ]; then
+            cp -r public .next/standalone/
+          fi
+          tar -czf eurocap.tar.gz -C .next/standalone .
+
+      - name: Upload compiled application
+        uses: actions/upload-artifact@v4
+        with:
+          name: EUROCAP-cPanel
+          path: eurocap.tar.gz
+          retention-days: 7
