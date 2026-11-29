@@ -19,8 +19,12 @@ export default function InventoryPage() {
   const detailRequest = useRef(0);
   const load = useCallback(async () => {
     setLoading(true); const q = new URLSearchParams(); Object.entries(filters).forEach(([k, v]) => v && q.set(k, String(v)));
-    const [inventory, roomData] = await Promise.all([fetchJson<any>(`/api/inventory?${q}`), fetchJson<any>("/api/rooms")]);
-    setItems(inventory.items); setSummary(inventory.summary); setRooms(roomData.rooms); setNextCode(inventory.nextCode); setLoading(false);
+    try {
+      const [inventory, roomData] = await Promise.all([fetchJson<any>(`/api/inventory?${q}`), fetchJson<any>("/api/rooms")]);
+      setItems(inventory.items); setSummary(inventory.summary); setRooms(roomData.rooms); setNextCode(inventory.nextCode); setError("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "მონაცემების მიღება ვერ მოხერხდა.");
+    } finally { setLoading(false); }
   }, [filters]);
   useEffect(() => { setVisibleCount(10); load(); }, [load]);
   const notify = (text: string) => { setMessage(text); setError(""); window.setTimeout(() => setMessage(""), 4000); };

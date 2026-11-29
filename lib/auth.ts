@@ -131,10 +131,10 @@ async function withDocument<T>(operation: (document: CredentialDocument) => Prom
     throw new AuthError("Authentication busy; retry shortly.", 503);
   }
   if (process.env.VERCEL) throw new AuthError("Private authentication storage is not configured.", 503);
-  const directory = path.join(process.cwd(), "data");
+  const directory = process.env.AUTH_DATA_DIR ? path.resolve(process.env.AUTH_DATA_DIR) : path.join(process.cwd(), "data");
   const filename = path.join(directory, "auth.json");
   const lock = path.join(directory, "auth.lock");
-  await mkdir(directory, { recursive: true });
+  await mkdir(directory, { recursive: true, mode: 0o700 });
   let acquired = false;
   for (let retry = 0; retry < 100; retry++) {
     try { await mkdir(lock); acquired = true; break; }

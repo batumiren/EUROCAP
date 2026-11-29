@@ -1,6 +1,7 @@
 import Database from "better-sqlite3";
 import fs from "node:fs";
 import path from "node:path";
+import { restoreLocalSnapshot, startLocalBackups } from "@/lib/local-persistence";
 import { inventoryStatusCheck, migrateInventoryStatuses } from "@/lib/inventory-status-schema";
 
 const isVercelRuntime = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
@@ -135,10 +136,23 @@ function openDatabase() {
     );
   `);
   migrateInventoryStatuses(db);
-  restoreDeploymentSnapshot(db);
-  seed(db);
-  expandDemoData(db);
-  ensureDemoActiveCount(db);
+  if (!isVercelRuntime && process.env.DATABASE_PATH && process.env.NODE_ENV !== "test") {
+    const snapshotPath = process.env.EUROCAP_SNAPSHOT_PATH || path.join(process.cwd(), "backups", "latest.json");
+    // A configured persistent deployment never silently replaces existing data or seeds demo data.
+    const initialized = db.prepare("SELECT 1 FROM settings LIMIT 1").get();
+    if (!initialized) {
+      if (fs.existsSync(snapshotPath)) restoreLocalSnapshot(db, snapshotPath);
+      else if (process.env.EUROCAP_ALLOW_DEMO === "1") { seed(db); expandDemoData(db); ensureDemoActiveCount(db); }
+      else throw new Error("Persistent database is uninitialized and no EUROCAP snapshot was found.");
+      if (!db.prepare("SELECT 1 FROM settings LIMIT 1").get()) throw new Error("Persistent database needs manual recovery; no existing records were replaced.");
+    }
+    startLocalBackups(db);
+  } else {
+    restoreDeploymentSnapshot(db);
+    seed(db);
+    expandDemoData(db);
+    ensureDemoActiveCount(db);
+  }
   return db;
 }
 
