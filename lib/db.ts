@@ -169,11 +169,10 @@ function restoreDeploymentSnapshot(db: Database.Database) {
 }
 
 function seed(db: Database.Database) {
-  const roomCount = (db.prepare("SELECT count(*) AS count FROM rooms").get() as { count: number }).count;
-  if (roomCount > 0) return;
-
-  const now = new Date().toISOString();
   db.transaction(() => {
+    const roomCount = (db.prepare("SELECT count(*) AS count FROM rooms").get() as { count: number }).count;
+    if (roomCount > 0) return;
+    const now = new Date().toISOString();
     const addRoom = db.prepare("INSERT INTO rooms (name) VALUES (?)");
     const roomIds = ["კომპიუტერული ლაბორატორია", "მასწავლებლების ოთახი", "საწყობი"].map(
       (name) => Number(addRoom.run(name).lastInsertRowid),
@@ -193,15 +192,10 @@ function seed(db: Database.Database) {
       ["EUR-000005", "ლაზერული პრინტერი", roomIds[1], 1, "დაზიანებული", "გამოყენებაში", "ქაღალდის მიმწოდებლის ხარვეზი", "გიორგი კაპანაძე"],
     ];
     for (const item of items) addItem.run(...item, now, now);
-  })();
+  }).immediate();
 }
 
 function expandDemoData(db: Database.Database) {
-  const expanded = db.prepare("SELECT value FROM app_metadata WHERE key='demo_dataset_100'").get();
-  if (expanded) return;
-  const settings = db.prepare("SELECT demo_data FROM settings WHERE id=1").get() as { demo_data: number } | undefined;
-  if (!settings || settings.demo_data !== 1) return;
-
   const roomNames = [
     "კომპიუტერული ლაბორატორია", "მასწავლებლების ოთახი", "საწყობი", "ბიბლიოთეკა",
     "დირექტორის კაბინეტი", "საკონფერენციო დარბაზი", "ფიზიკის ლაბორატორია",
@@ -224,6 +218,10 @@ function expandDemoData(db: Database.Database) {
   const groupedItems = new Set(["საოფისე სკამი", "მოსწავლის მერხი", "კლავიატურა", "კომპიუტერის მაუსი", "კალათბურთის ბურთი", "ფეხბურთის ბურთი", "სპორტული ლეიბი"]);
 
   db.transaction(() => {
+    const expanded = db.prepare("SELECT value FROM app_metadata WHERE key='demo_dataset_100'").get();
+    if (expanded) return;
+    const settings = db.prepare("SELECT demo_data FROM settings WHERE id=1").get() as { demo_data: number } | undefined;
+    if (!settings || settings.demo_data !== 1) return;
     db.prepare("UPDATE inventory SET name='სტაციონარული კომპიუტერი' WHERE code='EUR-000001' AND name='Dell OptiPlex კომპიუტერი'").run();
     db.prepare("UPDATE inventory SET name='კომპიუტერის მონიტორი' WHERE code='EUR-000002' AND name='LG მონიტორი 24\"'").run();
     db.prepare("UPDATE inventory SET name='ლაზერული პრინტერი' WHERE code='EUR-000005' AND name='HP LaserJet პრინტერი'").run();
@@ -247,16 +245,15 @@ function expandDemoData(db: Database.Database) {
       addItem.run(code, `${baseName} №${index + 1}`, room.id, quantity, condition, status, notes, people[index % people.length], timestamp, timestamp);
     }
     db.prepare("INSERT INTO app_metadata (key,value) VALUES ('demo_dataset_100',?)").run(new Date().toISOString());
-  })();
+  }).immediate();
 }
 
 function ensureDemoActiveCount(db: Database.Database) {
-  const completed = db.prepare("SELECT value FROM app_metadata WHERE key='demo_dataset_100_active'").get();
-  if (completed) return;
-  const settings = db.prepare("SELECT demo_data FROM settings WHERE id=1").get() as { demo_data: number } | undefined;
-  if (!settings || settings.demo_data !== 1) return;
-
   db.transaction(() => {
+    const completed = db.prepare("SELECT value FROM app_metadata WHERE key='demo_dataset_100_active'").get();
+    if (completed) return;
+    const settings = db.prepare("SELECT demo_data FROM settings WHERE id=1").get() as { demo_data: number } | undefined;
+    if (!settings || settings.demo_data !== 1) return;
     const activeCount = (db.prepare("SELECT count(*) AS count FROM inventory WHERE archived_at IS NULL").get() as { count: number }).count;
     const rooms = db.prepare("SELECT id FROM rooms WHERE archived_at IS NULL ORDER BY id").all() as { id: number }[];
     const addItem = db.prepare(`INSERT INTO inventory
@@ -267,7 +264,7 @@ function ensureDemoActiveCount(db: Database.Database) {
       addItem.run(nextItemCode(db), `დამატებითი საოფისე სკამი №${index + 1}`, rooms[index % rooms.length].id, 4, "კარგი", "გამოყენებაში", "დამატებულია სატესტო მონაცემების შესავსებად", "თამარ ჩხეიძე", now, now);
     }
     db.prepare("INSERT INTO app_metadata (key,value) VALUES ('demo_dataset_100_active',?)").run(new Date().toISOString());
-  })();
+  }).immediate();
 }
 
 const globalDb = globalThis as unknown as { euroDb?: Database.Database };

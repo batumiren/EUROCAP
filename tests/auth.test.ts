@@ -1,4 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
@@ -134,6 +137,28 @@ describe("private credential storage and sessions", () => {
     await expect(authenticate("admin", "admin")).rejects.toMatchObject({ status: 503 });
     expect(put).not.toHaveBeenCalled();
   });
+});
+
+it("authenticates with existing local credentials even if an old worker left its lock behind", async () => {
+  vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
+  vi.stubEnv("VERCEL", "");
+  const directory = await mkdtemp(path.join(tmpdir(), "eurocap-auth-"));
+  const cwd = vi.spyOn(process, "cwd").mockReturnValue(directory);
+  try {
+    const admin = await authenticate("admin", "admin");
+    await changePassword(admin.token, "check", "admin", "Updated-password123!");
+    await mkdir(path.join(directory, "data", "auth.lock"));
+    const sessions = await Promise.all([
+      authenticate("check", "Updated-password123!"),
+      authenticate("check", "Updated-password123!"),
+    ]);
+    expect(sessions.every(session => session.user.role === "check")).toBe(true);
+    const document = JSON.parse(await readFile(path.join(directory, "data", "auth.json"), "utf8"));
+    expect(document.attempts.check.count).toBe(2);
+  } finally {
+    cwd.mockRestore();
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 describe("proxy and API contracts", () => {
