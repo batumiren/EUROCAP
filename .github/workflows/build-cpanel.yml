@@ -11,15 +11,18 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    container: node:24-bullseye
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
       - name: Install dependencies
-        env:
-          npm_config_build_from_source: 'true'
         run: npm ci --include=dev --no-audit --no-fund
 
       - name: Build Next.js
