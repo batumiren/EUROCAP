@@ -24,13 +24,13 @@ export function PasswordSettings() {
   }
   return <section className="card mt-6 p-5">
     <h2 className="mb-1 text-lg font-bold">პაროლის შეცვლა</h2>
-    <p className="mb-5 text-sm text-slate-500">შეცვალეთ საწყისი პაროლები. ახალი პაროლი უნდა შეიცავდეს მინიმუმ 10 სიმბოლოს: ლათინურ ასოს, ციფრს და სპეციალურ სიმბოლოს.</p>
+    <p className="mb-5 text-sm text-slate-500">ახალი პაროლი უნდა შეიცავდეს მინიმუმ 4 სიმბოლოს.</p>
     {error && <Notice message={error} error />}{message && <Notice message={message} />}
     <form onSubmit={changePassword} className="grid gap-4 sm:grid-cols-2">
       <label><span className="label">მომხმარებელი</span><select className="w-full" name="username"><option value="admin">admin</option><option value="check">check</option></select></label>
       <label><span className="label">admin-ის მიმდინარე პაროლი</span><input className="w-full" name="currentPassword" type="password" autoComplete="current-password" required /></label>
-      <label><span className="label">ახალი პაროლი</span><input className="w-full" name="newPassword" type="password" autoComplete="new-password" minLength={10} maxLength={1024} required /></label>
-      <label><span className="label">გაიმეორეთ ახალი პაროლი</span><input className="w-full" name="confirmation" type="password" autoComplete="new-password" minLength={10} maxLength={1024} required /></label>
+      <label><span className="label">ახალი პაროლი</span><input className="w-full" name="newPassword" type="password" autoComplete="new-password" minLength={4} maxLength={1024} required /></label>
+      <label><span className="label">გაიმეორეთ ახალი პაროლი</span><input className="w-full" name="confirmation" type="password" autoComplete="new-password" minLength={4} maxLength={1024} required /></label>
       <div className="sm:col-span-2"><button className="btn-primary" disabled={saving}>{saving ? "ინახება..." : "პაროლის შეცვლა"}</button></div>
     </form>
   </section>;

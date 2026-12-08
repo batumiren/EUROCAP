@@ -222,8 +222,8 @@ export async function authenticate(usernameInput: unknown, password: string) {
 export async function changePassword(token: string | undefined, usernameInput: unknown, currentPassword: string, newPassword: string) {
   const username = normalizeUsername(usernameInput);
   if (!username) throw new AuthError("Unknown username.", 400);
-  if (newPassword.length < 10 || newPassword.length > 1024 || !/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword) || !/[^A-Za-z0-9]/.test(newPassword)) {
-    throw new AuthError("Password must be 10-1024 characters with a letter, number and special character.", 400);
+  if (newPassword.length < 4 || newPassword.length > 1024) {
+    throw new AuthError("Password must be 4–1024 characters.", 400);
   }
   const user = await getSessionUser(token);
   if (!user) throw new AuthError("Authentication required.", 401);
