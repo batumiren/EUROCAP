@@ -19,9 +19,9 @@ export async function POST(request: NextRequest) {
     if (!(file instanceof File) || file.size > IMPORT_MAX_BYTES) throw new AppError("აირჩიეთ XLSX ან CSV ფაილი, მაქსიმუმ 4 მბ.");
     const rows = await parseInventoryFile(file.name, Buffer.from(await file.arrayBuffer()));
     const apply = form.get("action") === "apply";
-    const result = importInventoryRows(db, rows, apply, String(form.get("revision") || ""));
+    const result = importInventoryRows(db, rows, apply, String(form.get("revision") || ""), form.get("createMissing") === "true");
     let warning: string | undefined;
-    if (apply && result.updated) {
+    if (apply && (result.updated || result.created)) {
       try { await syncDataAfterWrite(); }
       catch { warning = "ცვლილებები შენახულია, მაგრამ GitHub სინქრონიზაცია ვერ დასრულდა. შეინახეთ ექსპორტის ასლი და სცადეთ სინქრონიზაცია ხელახლა."; }
     }
