@@ -14,10 +14,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '24'
           cache: npm
@@ -48,7 +48,7 @@ jobs:
           sha256sum eurocap.tar.gz > eurocap.tar.gz.sha256
 
       - name: Upload compiled application
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: EUROCAP-cPanel
           path: |
@@ -64,7 +64,7 @@ jobs:
       contents: write
     steps:
       - name: Download the standalone package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: EUROCAP-cPanel
 
