@@ -11,22 +11,23 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    container: node:24-bullseye
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-
       - name: Install dependencies
-        run: npm ci --include=dev
+        env:
+          npm_config_build_from_source: 'true'
+        run: npm ci --include=dev --no-audit --no-fund
 
       - name: Build Next.js
-        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          rm -f backups/latest.json
+          npm run build
 
       - name: Prepare standalone application
         run: |
@@ -35,11 +36,45 @@ jobs:
           if [ -d public ]; then
             cp -r public .next/standalone/
           fi
+          rm -rf .next/standalone/data .next/standalone/backups
+          (
+            cd .next/standalone
+            node -e 'const db = new (require("better-sqlite3"))(":memory:"); db.prepare("SELECT 1").get(); db.close()'
+          )
           tar -czf eurocap.tar.gz -C .next/standalone .
+          sha256sum eurocap.tar.gz > eurocap.tar.gz.sha256
 
       - name: Upload compiled application
         uses: actions/upload-artifact@v4
         with:
           name: EUROCAP-cPanel
-          path: eurocap.tar.gz
+          path: |
+            eurocap.tar.gz
+            eurocap.tar.gz.sha256
           retention-days: 7
+
+  publish:
+    if: github.repository == 'batumiren/EUROCAP' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download the standalone package
+        uses: actions/download-artifact@v4
+        with:
+          name: EUROCAP-cPanel
+
+      - name: Publish the code-only package for cPanel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c eurocap.tar.gz.sha256
+          tag="cpanel-${GITHUB_SHA}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            exit 0
+          fi
+          gh release create "$tag" eurocap.tar.gz eurocap.tar.gz.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "cPanel build ${GITHUB_SHA:0:12}" \
+            --notes "Standalone application package for cPanel."
