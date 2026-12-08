@@ -27,6 +27,7 @@ jobs:
 
       - name: Build Next.js
         env:
+          DATABASE_PATH: ':memory:'
           NEXT_TELEMETRY_DISABLED: '1'
         run: |
           rm -f backups/latest.json
