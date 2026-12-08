@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from "no
 import { mkdir, open, readFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
+import Database from "better-sqlite3";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -133,19 +134,22 @@ async function withDocument<T>(operation: (document: CredentialDocument) => Prom
   if (process.env.VERCEL) throw new AuthError("Private authentication storage is not configured.", 503);
   const directory = path.join(process.cwd(), "data");
   const filename = path.join(directory, "auth.json");
-  const lock = path.join(directory, "auth.lock");
   await mkdir(directory, { recursive: true });
-  let acquired = false;
-  for (let retry = 0; retry < 100; retry++) {
-    try { await mkdir(lock); acquired = true; break; }
-    catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-      await new Promise(resolve => setTimeout(resolve, 50));
-    }
-  }
-  if (!acquired) throw new AuthError("Authentication busy; retry shortly.", 503);
+  // SQLite releases the write lock when the connection or its process exits.
+  // Keep it separate from the inventory database and preserve the existing auth.json.
+  const lock = new Database(path.join(directory, "auth-lock.db"), { timeout: 0 });
   let temporary: string | undefined;
   try {
+    for (let retry = 0; ; retry++) {
+      try {
+        lock.exec("BEGIN IMMEDIATE");
+        break;
+      } catch (error) {
+        if (!(error instanceof Database.SqliteError) || error.code !== "SQLITE_BUSY") throw error;
+        if (retry === 99) throw new AuthError("Authentication busy; retry shortly.", 503);
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+    }
     let document: CredentialDocument;
     let initialized = false;
     try { document = documentSchema.parse(JSON.parse(await readFile(filename, "utf8"))); }
@@ -164,8 +168,8 @@ async function withDocument<T>(operation: (document: CredentialDocument) => Prom
     }
     return result;
   } finally {
+    lock.close();
     if (temporary) await rm(temporary, { force: true });
-    await rm(lock, { recursive: true });
   }
 }
 
