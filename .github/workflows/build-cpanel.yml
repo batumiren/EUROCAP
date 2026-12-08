@@ -35,7 +35,7 @@ jobs:
           if [ -d public ]; then
             cp -r public .next/standalone/
           fi
-          tar -czf eurocap.tar.gz -C .next/standalone .
+          tar --exclude='./data' -czf eurocap.tar.gz -C .next/standalone .
 
       - name: Upload compiled application
         uses: actions/upload-artifact@v4
